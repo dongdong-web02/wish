@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>너구리의 소원 정원</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:'Gowun Dodum',sans-serif;background:#071426;color:#fff}
+button,input,textarea{font-family:inherit}button{cursor:pointer;border:0}
+#app{position:fixed;inset:0;background:#071426}canvas{display:block;width:100%;height:100%}
+.ui{position:absolute;inset:0;pointer-events:none}.ui>*{pointer-events:auto}
+#top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-family:Jua;font-size:24px;text-shadow:0 2px 8px #000;background:rgba(8,25,45,.45);padding:8px 13px;border-radius:20px}
+.status{background:rgba(8,25,45,.55);padding:7px 12px;border-radius:18px;font-size:12px}
+#bottom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;background:rgba(7,20,38,.72);border:1px solid rgba(255,255,255,.18);padding:8px;border-radius:24px;backdrop-filter:blur(10px)}
+.menu{color:white;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);padding:10px 15px;border-radius:18px;white-space:nowrap}
+.menu.active{background:#f3c969;color:#4b3414}
+#start,#wishModal,#myModal,#photoOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(1,8,18,.48);backdrop-filter:blur(5px)}
+.card{width:min(92vw,520px);max-height:90vh;overflow:auto;background:linear-gradient(145deg,rgba(20,43,67,.96),rgba(8,23,40,.96));border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:28px;box-shadow:0 20px 80px #0008}
+h1,h2{font-family:Jua;margin:0 0 12px}.card p{line-height:1.7;color:#dce9f4}.primary{width:100%;padding:14px;border-radius:18px;background:#f3c969;color:#4b3414;font-family:Jua;font-size:18px}.secondary{padding:10px 15px;border-radius:15px;background:#ffffff18;color:#fff;border:1px solid #ffffff25}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.control{padding:12px;border-radius:15px;background:#ffffff0d}
+.control b{font-family:Jua;color:#f7d98b}.control small{display:block;margin-top:4px;color:#bcd0df}
+.row{display:flex;gap:8px}.row>*{flex:1}
+textarea{width:100%;height:105px;resize:none;border:1px solid #ffffff28;background:#061423;color:white;border-radius:16px;padding:12px;font-size:16px}
+.shapes{display:flex;gap:10px;margin:12px 0}.shape{width:52px;height:52px;border-radius:15px;background:#ffffff12;color:#f6d27b;font-size:25px;border:1px solid transparent}.shape.sel{border-color:#f6d27b;background:#f6d27b22}
+.hint{font-size:12px;color:#9fb4c6}.wishlist{display:grid;gap:8px}.wish{padding:12px;border-radius:15px;background:#ffffff0d;display:flex;justify-content:space-between;gap:10px}.wish small{color:#b5c5d3}
+.close{position:absolute;right:20px;top:18px;background:none;color:white;font-size:22px}
+#bubble{position:absolute;display:none;max-width:260px;padding:12px 16px;background:#fff;color:#3e2c25;border-radius:20px;box-shadow:0 8px 30px #0005;font-size:14px;transform:translate(-50%,-100%);z-index:5}
+#zoom{position:absolute;right:14px;bottom:90px;display:grid;gap:7px}.zoomBtn{width:44px;height:44px;border-radius:15px;background:#08182aee;color:#fff;border:1px solid #ffffff22;font-size:22px}
+#toast{position:absolute;left:50%;top:80px;transform:translateX(-50%);padding:10px 16px;border-radius:20px;background:#08182ae8;opacity:0;transition:.25s;white-space:nowrap}
+#photo{position:absolute;right:14px;top:68px;background:#08182ae8;color:#fff;border:1px solid #ffffff22;border-radius:16px;padding:10px 14px}
+#count{font-family:Jua;font-size:80px;text-shadow:0 5px 20px #000;display:none}
+@media(max-width:600px){.logo{font-size:19px}.status{font-size:10px}.menu{padding:10px 9px;font-size:12px}.bottom{max-width:95vw}.card{padding:22px}.controls{grid-template-columns:1fr}.shape{width:46px;height:46px}}
+</style>
+</head>
+<body>
+<div id="app"><canvas id="c"></canvas></div>
+<div class="ui">
+  <div id="top"><div class="logo">🎄 너구리의 소원 정원</div><div class="status" id="people">온라인 1명</div></div>
+  <div id="bubble"></div>
+  <button id="photo">📸 포토존</button>
+  <div id="zoom"><button class="zoomBtn" id="plus">＋</button><button class="zoomBtn" id="minus">−</button></div>
+  <div id="toast"></div>
+  <div id="bottom">
+    <button class="menu active" data-action="walk">🚶 산책</button>
+    <button class="menu" data-action="wish">✨ 소원 빌기</button>
+    <button class="menu" data-action="mine">🎀 내 장식</button>
+    <button class="menu" data-action="sound">🔇 소리 켜기</button>
+  </div>
+  <div id="start"><div class="card">
+    <h1>🎄 너구리의 소원 정원</h1>
+    <p>눈 내리는 크리스마스 밤, 회전목마 옆 너구리에게 소원을 맡겨보세요.</p>
+    <div class="controls">
+      <div class="control"><b>바닥 탭 · 클릭</b><small>캐릭터가 그곳으로 걸어갑니다.</small></div>
+      <div class="control"><b>드래그</b><small>캐릭터는 그대로, 시점만 회전합니다.</small></div>
+      <div class="control"><b>＋ · − · 휠</b><small>정원을 가까이 / 멀리 봅니다.</small></div>
+      <div class="control"><b>너구리</b><small>다가가서 누르면 인사를 건넵니다.</small></div>
+    </div>
+    <button class="primary" id="enter">소원 정원 들어가기</button>
+  </div></div>
+  <div id="wishModal" style="display:none"><div class="card" style="position:relative">
+    <button class="close" data-close="wishModal">×</button><h2>✨ 소원 빌기</h2>
+    <p>장식을 고르고 소원을 적어 나무에 걸어보세요. 최대 12개까지 저장됩니다.</p>
+    <div class="shapes">
+      <button class="shape sel" data-shape="star">★</button><button class="shape" data-shape="heart">♥</button><button class="shape" data-shape="diamond">◆</button>
+    </div>
+    <textarea id="wishText" maxlength="80" placeholder="나의 소원을 적어주세요. (80자 이내)"></textarea>
+    <div class="hint" id="countText">0 / 80</div><br><button class="primary" id="sendWish">소원 보내기 ✨</button>
+  </div></div>
+  <div id="myModal" style="display:none"><div class="card" style="position:relative">
+    <button class="close" data-close="myModal">×</button><h2>🎀 내 장식</h2><div id="wishList" class="wishlist"></div>
+  </div></div>
+  <div id="photoOverlay" style="display:none"><div id="count"></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const canvas=document.querySelector('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x071426); scene.fog=new THREE.FogExp2(0x10253d,.012);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,500); camera.position.set(0,12,30);
+const controls=new THREE.OrbitControls(camera,canvas); controls.enablePan=false; controls.minDistance=13; controls.maxDistance=55; controls.target.set(0,0,0); controls.maxPolarAngle=Math.PI/2.12; controls.minPolarAngle=.55;
+const hemi=new THREE.HemisphereLight(0xaed5ff,0x17200f,1.8); scene.add(hemi);
+const moon=new THREE.DirectionalLight(0xffffff,2); moon.position.set(-10,25,10); moon.castShadow=true; scene.add(moon);
+
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(60,64),mat(0xe8f2f7)); ground.rotation.x=-Math.PI/2; ground.position.y=-.15; ground.receiveShadow=true; scene.add(ground);
+const path=new THREE.Mesh(new THREE.CircleGeometry(11,64),mat(0xd9e6ec)); path.rotation.x=-Math.PI/2; path.position.y=-.13; scene.add(path);
+const stars=[]; for(let i=0;i<500;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.035,6,6),mat(0xffffff));s.position.set((Math.random()-.5)*80,Math.random()*35+3,(Math.random()-.5)*80);scene.add(s)}
+function tree(x,z,decor=false){const g=new THREE.Group(); const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.55,2.2,8),mat(0x543a28));trunk.position.y=1.1;g.add(trunk);
+for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(3-i*.55,3.5,10),mat(0x183d2b));c.position.y=2.7+i*1.7;g.add(c)}
+if(decor){for(let i=0;i<16;i++){const a=i*Math.PI*2/16;const l=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),mat(i%2?0xffe7a0:0xd9f7ff));l.position.set(Math.cos(a)*2,3.3+Math.sin(a*2)*1.5,Math.sin(a)*2);g.add(l)}}
+g.position.set(x,0,z);scene.add(g);return g}
+for(let i=0;i<14;i++)tree(Math.cos(i)*18,Math.sin(i)*18,i%2===0);
+function booth(x,z,color){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(5,3,4),mat(color));b.position.y=1.5;g.add(b);const roof=new THREE.Mesh(new THREE.ConeGeometry(3.8,1.5,4),mat(0xffffff));roof.position.y=3.75;roof.rotation.y=Math.PI/4;g.add(roof);g.position.set(x,0,z);scene.add(g)}
+booth(-15,-8,0x8b4650);booth(15,-7,0x345e7b);
+function lamp(x,z){const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4,8),mat(0x27323b));pole.position.y=2;g.add(pole);const l=new THREE.Mesh(new THREE.SphereGeometry(.35,12,12),new THREE.MeshStandardMaterial({color:0xffedb0,emissive:0xffb72e,emissiveIntensity:1.5}));l.position.y=4.1;g.add(l);g.position.set(x,0,z);scene.add(g)}
+[-10,10].forEach(x=>lamp(x,2)); lamp(0,-12);
+
+function carousel(){const g=new THREE.Group();g.position.set(0,0,0);scene.add(g);const base=new THREE.Mesh(new THREE.CylinderGeometry(7,7,1,48),mat(0xcaa04a));base.position.y=.5;g.add(base);const roof=new THREE.Mesh(new THREE.ConeGeometry(8,4,48),mat(0x9b3940));roof.position.y=8;g.add(roof);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,7,16),mat(0xf2d889));pole.position.y=5;g.add(pole);const star=new THREE.Mesh(new THREE.OctahedronGeometry(1.1),mat(0xffe6a1));star.position.y=10;g.add(star);
+for(let i=0;i<8;i++){const a=i*Math.PI/4;const p=new THREE.Group();p.position.set(Math.cos(a)*4.8,2,Math.sin(a)*4.8);const seat=new THREE.Mesh(new THREE.BoxGeometry(1.1,1,1.8),mat(i%2?0xe4b04e:0x8cc8d6));seat.position.y=.5;p.add(seat);const pole2=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,3.5),mat(0xffffff));pole2.position.y=2.5;p.add(pole2);g.add(p)}return g}
+const carouselObj=carousel();
+const ride=new THREE.Group(); const tower=new THREE.Mesh(new THREE.CylinderGeometry(1,2,14,12),mat(0x3e668c));tower.position.set(14,7,7);ride.add(tower);const pod=new THREE.Mesh(new THREE.BoxGeometry(2.8,.8,2.8),mat(0xd94b4b));pod.position.set(14,13,7);ride.add(pod);scene.add(ride);
+const coaster=new THREE.Group();for(let i=0;i<30;i++){const a=i/29*Math.PI*1.5;const x=-17+Math.cos(a)*7,z=7+Math.sin(a)*5,y=.8+Math.sin(a)*2;const p=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.5),mat(0xb22e3d));p.position.set(x,y,z);coaster.add(p)}scene.add(coaster);
+
+function makeCharacter(){const g=new THREE.Group();g.userData.walkT=0;const body=new THREE.Mesh(new THREE.SphereGeometry(1.15,20,16),mat(0xf0c99e));body.scale.set(1,.95,.8);body.position.y=1.2;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.9,20,16),mat(0xffd7b0));head.position.y=2.3;g.add(head);const eye=mat(0x251c1a);[-.28,.28].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.1,10,10),eye);e.position.set(x,2.42,.82);g.add(e)});const earMat=mat(0x8b5d3f);[-.62,.62].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.3,12,12),earMat);e.position.set(x,2.72,0);g.add(e)});const antler=mat(0x8d3b2d);[-.28,.28].forEach(x=>{const h=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.55,8),antler);h.position.set(x,3.05,0);g.add(h)});const red=mat(0xc43b35);const band=new THREE.Mesh(new THREE.TorusGeometry(.25,.06,8,20),red);band.rotation.x=Math.PI/2;band.position.set(0,3.02,0);g.add(band);
+const parts=[];for(let s of [-1,1]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.6,6,10),mat(0xf0c99e));arm.position.set(s*.95,1.35,0);arm.rotation.z=s*.3;g.add(arm);parts.push(arm);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.65,6,10),mat(0x6a7e96));leg.position.set(s*.35,.35,0);g.add(leg);parts.push(leg)}g.userData.parts=parts;return g}
+const player=makeCharacter();player.position.set(0,0,15);scene.add(player);
+
+const raccoon=new THREE.Group();racoonBody=new THREE.Mesh(new THREE.SphereGeometry(1.25,20,16),mat(0x8c8a88));racoonBody.position.y=1.25;racoonBody.scale.set(1,.9,.8);racoonBody && raccoon.add(racoonBody);const rhead=new THREE.Mesh(new THREE.SphereGeometry(.95,20,16),mat(0xa3a1a0));rhead.position.y=2.35;raccoon.add(rhead);const mask=new THREE.Mesh(new THREE.SphereGeometry(.52,20,16),mat(0x4c4c4c));mask.scale.set(1,.55,.35);mask.position.set(0,2.35,.83);raccoon.add(mask);[-.27,.27].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.11,10,10),mat(0xffffff));e.position.set(x,2.4,1.05);raccoon.add(e)});raccoon.position.set(7,0,1);scene.add(raccoon);
+
+const treeWish=tree(-7,-4,true);treeWish.scale.set(1.15,1.15,1.15);treeWish.userData.wishes=[];
+const wishes=JSON.parse(localStorage.getItem('raccoonWishes')||'[]').slice(-12);function addWishVisual(w,i){const a=(i%12)/12*Math.PI*2;const p=new THREE.Mesh(new THREE.OctahedronGeometry(.32),mat(w.shape==='diamond'?0x8bd4ff:w.shape==='heart'?0xff8ca3:0xffe27a));p.position.set(-7+Math.cos(a)*2.2,4.5+Math.sin(a)*1.2,-4+Math.sin(a)*2.2);p.userData.wish=w;treeWish.add(p)}wishes.forEach(addWishVisual);
+
+let target=null,walking=false;const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();function moveTo(e){const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);const hit=ray.intersectObject(ground)[0];if(hit){target=hit.point.clone();target.y=0;walking=true;goldRing(target)}}
+let ring;function goldRing(p){if(ring)scene.remove(ring);ring=new THREE.Mesh(new THREE.RingGeometry(.35,.48,32),new THREE.MeshBasicMaterial({color:0xf5c64f,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.copy(p);ring.position.y=.02;scene.add(ring)}
+canvas.addEventListener('pointerdown',e=>{if(e.button===0)moveTo(e)});canvas.addEventListener('wheel',e=>{camera.position.addScaledVector(camera.getWorldDirection(new THREE.Vector3()),e.deltaY*.012);});
+document.querySelector('#plus').onclick=()=>camera.position.lerp(controls.target,.15);document.querySelector('#minus').onclick=()=>camera.position.lerp(controls.target,-.15);
+function say(t){const b=document.querySelector('#bubble');b.textContent=t;const v=raccoon.position.clone().project(camera);b.style.left=(v.x*.5+.5)*innerWidth+'px';b.style.top=(-v.y*.5+.5)*innerHeight+'px';b.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>b.style.display='none',4500)}
+canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);if(ray.intersectObjects(raccoon.children,true).length){player.position.lerp(raccoon.position,.2);say('어서 와요! 🎄 따뜻한 마음으로 소원을 빌어보세요.')}});
+function animate(){requestAnimationFrame(animate);if(walking&&target){const d=target.clone().sub(player.position);d.y=0;if(d.length()<.15){walking=false;player.userData.parts.forEach(p=>p.rotation.z=0)}else{player.position.add(d.normalize().multiplyScalar(.08));player.lookAt(target.x,player.position.y,target.z);player.userData.walkT+=.22;player.userData.parts.forEach((p,i)=>{if(i<2)p.rotation.z=Math.sin(player.userData.walkT)*.35*(i===0?1:-1)})}}
+controls.update();renderer.render(scene,camera)}animate();
+function open(id){document.querySelector('#'+id).style.display='flex'}function close(id){document.querySelector('#'+id).style.display='none'}
+document.querySelector('#enter').onclick=()=>close('start');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close(b.dataset.close));
+document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{const a=b.dataset.action;if(a==='wish')open('wishModal');if(a==='mine'){renderList();open('myModal')}if(a==='sound'){soundOn=!soundOn;b.textContent=soundOn?'🔊 소리 끄기':'🔇 소리 켜기';if(soundOn)tone()}});
+let shape='star';document.querySelectorAll('.shape').forEach(b=>b.onclick=()=>{shape=b.dataset.shape;document.querySelectorAll('.shape').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});
+const txt=document.querySelector('#wishText');txt.oninput=()=>document.querySelector('#countText').textContent=txt.value.length+' / 80';
+function renderList(){const box=document.querySelector('#wishList');box.innerHTML='';wishes.forEach((w,i)=>{const d=document.createElement('div');d.className='wish';d.innerHTML='<div>'+w.symbol+' '+w.text+'<br><small>'+w.date+'</small></div><button class="secondary" data-del="'+i+'">삭제</button>';box.appendChild(d)});box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{wishes.splice(+b.dataset.del,1);localStorage.setItem('raccoonWishes',JSON.stringify(wishes));location.reload()})}
+document.querySelector('#sendWish').onclick=()=>{if(!txt.value.trim())return;const symbol=shape==='heart'?'♥':shape==='diamond'?'◆':'★';const w={text:txt.value.trim(),shape,symbol,date:new Date().toLocaleDateString('ko-KR')};wishes.push(w);if(wishes.length>12)wishes.shift();localStorage.setItem('raccoonWishes',JSON.stringify(wishes));addWishVisual(w,wishes.length-1);close('wishModal');say('소원을 잘 받았어요. 반짝이는 마음으로 축복할게요! ✨');txt.value='';document.querySelector('#countText').textContent='0 / 80';}
+let soundOn=false,audio;function tone(){audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=659;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.08,audio.currentTime+.03);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.7);o.start();o.stop(audio.currentTime+.8)}
+document.querySelector('#photo').onclick=async()=>{const overlay=document.querySelector('#photoOverlay'),c=document.querySelector('#count');overlay.style.display='flex';c.style.display='block';for(let i=3;i>0;i--){c.textContent=i;await new Promise(r=>setTimeout(r,1000))}c.textContent='✨';await new Promise(r=>setTimeout(r,300));renderer.render(scene,camera);const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='너구리의_소원_정원.png';a.click();overlay.style.display='none';c.style.display='none'};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
