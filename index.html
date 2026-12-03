@@ -74,14 +74,21 @@ textarea{width:100%;height:105px;resize:none;border:1px solid #ffffff28;backgrou
   <div id="photoOverlay" style="display:none"><div id="count"></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 const canvas=document.querySelector('#c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x071426); scene.fog=new THREE.FogExp2(0x10253d,.012);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,500); camera.position.set(0,12,30);
-const controls=new THREE.OrbitControls(camera,canvas); controls.enablePan=false; controls.minDistance=13; controls.maxDistance=55; controls.target.set(0,0,0); controls.maxPolarAngle=Math.PI/2.12; controls.minPolarAngle=.55;
+let yaw=0.0, pitch=0.72, dist=30, dragging=false, lastX=0, lastY=0;
+const targetLook=new THREE.Vector3(0,0,0);
+function updateCamera(){pitch=Math.max(.48,Math.min(1.35,pitch));dist=Math.max(13,Math.min(55,dist));camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist, Math.sin(pitch)*dist, Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(targetLook);}
+updateCamera();
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture?.(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;pitch+=dy*.005;updateCamera()});
+canvas.addEventListener('pointerup',e=>{dragging=false;canvas.releasePointerCapture?.(e.pointerId)});
+canvas.addEventListener('pointercancel',()=>dragging=false);
+canvas.addEventListener('wheel',e=>{e.preventDefault();dist*=Math.exp(e.deltaY*.001);updateCamera()},{passive:false});
 const hemi=new THREE.HemisphereLight(0xaed5ff,0x17200f,1.8); scene.add(hemi);
 const moon=new THREE.DirectionalLight(0xffffff,2); moon.position.set(-10,25,10); moon.castShadow=true; scene.add(moon);
 
@@ -109,7 +116,7 @@ function makeCharacter(){const g=new THREE.Group();g.userData.walkT=0;const body
 const parts=[];for(let s of [-1,1]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.6,6,10),mat(0xf0c99e));arm.position.set(s*.95,1.35,0);arm.rotation.z=s*.3;g.add(arm);parts.push(arm);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.65,6,10),mat(0x6a7e96));leg.position.set(s*.35,.35,0);g.add(leg);parts.push(leg)}g.userData.parts=parts;return g}
 const player=makeCharacter();player.position.set(0,0,15);scene.add(player);
 
-const raccoon=new THREE.Group();racoonBody=new THREE.Mesh(new THREE.SphereGeometry(1.25,20,16),mat(0x8c8a88));racoonBody.position.y=1.25;racoonBody.scale.set(1,.9,.8);racoonBody && raccoon.add(racoonBody);const rhead=new THREE.Mesh(new THREE.SphereGeometry(.95,20,16),mat(0xa3a1a0));rhead.position.y=2.35;raccoon.add(rhead);const mask=new THREE.Mesh(new THREE.SphereGeometry(.52,20,16),mat(0x4c4c4c));mask.scale.set(1,.55,.35);mask.position.set(0,2.35,.83);raccoon.add(mask);[-.27,.27].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.11,10,10),mat(0xffffff));e.position.set(x,2.4,1.05);raccoon.add(e)});raccoon.position.set(7,0,1);scene.add(raccoon);
+const raccoon=new THREE.Group();const racoonBody=new THREE.Mesh(new THREE.SphereGeometry(1.25,20,16),mat(0x8c8a88));racoonBody.position.y=1.25;racoonBody.scale.set(1,.9,.8);racoonBody && raccoon.add(racoonBody);const rhead=new THREE.Mesh(new THREE.SphereGeometry(.95,20,16),mat(0xa3a1a0));rhead.position.y=2.35;raccoon.add(rhead);const mask=new THREE.Mesh(new THREE.SphereGeometry(.52,20,16),mat(0x4c4c4c));mask.scale.set(1,.55,.35);mask.position.set(0,2.35,.83);raccoon.add(mask);[-.27,.27].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.11,10,10),mat(0xffffff));e.position.set(x,2.4,1.05);raccoon.add(e)});raccoon.position.set(7,0,1);scene.add(raccoon);
 
 const treeWish=tree(-7,-4,true);treeWish.scale.set(1.15,1.15,1.15);treeWish.userData.wishes=[];
 const wishes=JSON.parse(localStorage.getItem('raccoonWishes')||'[]').slice(-12);function addWishVisual(w,i){const a=(i%12)/12*Math.PI*2;const p=new THREE.Mesh(new THREE.OctahedronGeometry(.32),mat(w.shape==='diamond'?0x8bd4ff:w.shape==='heart'?0xff8ca3:0xffe27a));p.position.set(-7+Math.cos(a)*2.2,4.5+Math.sin(a)*1.2,-4+Math.sin(a)*2.2);p.userData.wish=w;treeWish.add(p)}wishes.forEach(addWishVisual);
@@ -117,11 +124,11 @@ const wishes=JSON.parse(localStorage.getItem('raccoonWishes')||'[]').slice(-12);
 let target=null,walking=false;const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();function moveTo(e){const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);const hit=ray.intersectObject(ground)[0];if(hit){target=hit.point.clone();target.y=0;walking=true;goldRing(target)}}
 let ring;function goldRing(p){if(ring)scene.remove(ring);ring=new THREE.Mesh(new THREE.RingGeometry(.35,.48,32),new THREE.MeshBasicMaterial({color:0xf5c64f,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.copy(p);ring.position.y=.02;scene.add(ring)}
 canvas.addEventListener('pointerdown',e=>{if(e.button===0)moveTo(e)});canvas.addEventListener('wheel',e=>{camera.position.addScaledVector(camera.getWorldDirection(new THREE.Vector3()),e.deltaY*.012);});
-document.querySelector('#plus').onclick=()=>camera.position.lerp(controls.target,.15);document.querySelector('#minus').onclick=()=>camera.position.lerp(controls.target,-.15);
+document.querySelector('#plus').onclick=()=>{dist=Math.max(13,dist*.86);updateCamera()};document.querySelector('#minus').onclick=()=>{dist=Math.min(55,dist*1.16);updateCamera()};
 function say(t){const b=document.querySelector('#bubble');b.textContent=t;const v=raccoon.position.clone().project(camera);b.style.left=(v.x*.5+.5)*innerWidth+'px';b.style.top=(-v.y*.5+.5)*innerHeight+'px';b.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>b.style.display='none',4500)}
 canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);if(ray.intersectObjects(raccoon.children,true).length){player.position.lerp(raccoon.position,.2);say('어서 와요! 🎄 따뜻한 마음으로 소원을 빌어보세요.')}});
 function animate(){requestAnimationFrame(animate);if(walking&&target){const d=target.clone().sub(player.position);d.y=0;if(d.length()<.15){walking=false;player.userData.parts.forEach(p=>p.rotation.z=0)}else{player.position.add(d.normalize().multiplyScalar(.08));player.lookAt(target.x,player.position.y,target.z);player.userData.walkT+=.22;player.userData.parts.forEach((p,i)=>{if(i<2)p.rotation.z=Math.sin(player.userData.walkT)*.35*(i===0?1:-1)})}}
-controls.update();renderer.render(scene,camera)}animate();
+renderer.render(scene,camera)}animate();
 function open(id){document.querySelector('#'+id).style.display='flex'}function close(id){document.querySelector('#'+id).style.display='none'}
 document.querySelector('#enter').onclick=()=>close('start');
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close(b.dataset.close));
